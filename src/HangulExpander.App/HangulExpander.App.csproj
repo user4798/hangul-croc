@@ -1,0 +1,31 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\HangulExpander.Core\HangulExpander.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- 빌드한 날짜: 설정 화면에 보여 줘 두 PC 중 어느 쪽이 최신인지 알 수 있게 -->
+    <AssemblyMetadata Include="BuildDate" Value="$([System.DateTime]::Now.ToString('yyyy-MM-dd'))" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>HangulExpander</AssemblyName>
+    <RootNamespace>HangulExpander.App</RootNamespace>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <!-- 버전은 여기 한 곳에서만 고친다. 오류 수정: 뒷자리(0.5.0→0.5.1), 기능 추가: 가운데(0.5→0.6), 실사용 완료 후 1.0 -->
+    <Version>0.6.0</Version>
+    <!-- 작업 관리자·파일 속성에 보이는 이름과 실행 파일 아이콘 -->
+    <Product>한글 악어</Product>
+    <AssemblyTitle>한글 악어</AssemblyTitle>
+    <ApplicationIcon>AppIcon.ico</ApplicationIcon>
+    <!-- 화면을 코드로만 만들고 디자이너를 쓰지 않으므로, 디자이너 저장 설정 경고는 끈다 -->
+    <NoWarn>$(NoWarn);WFO1000</NoWarn>
+  </PropertyGroup>
+
+</Project>

@@ -1,0 +1,30 @@
+// Typoon 한글 처리 시험용 약어 (Espanso 시험과 같은 5개 + Typoon 전용 옵션 시험 2개)
+// 설치 위치: %APPDATA%\Typoon\match\matches.json5
+// __PW__ 는 설치할 때 실제 값으로 바꿔 넣는다 (git에는 값을 기록하지 않음)
+{
+  matches: [
+    // 1. 한글 단어를 영문 키로 친 약어 (;gksrmf = 한글). 영문 모드에서 시험
+    { trigger: ';gksrmf', replace: '안녕하세요' },
+
+    // 2. 한글로 적은 약어. 한글 모드에서 시험
+    { trigger: ';한글', replace: '안녕하세요' },
+
+    // 3. 한국식 날짜. Typoon에는 날짜 기능이 없어 PowerShell 명령 결과로 대신함 (느릴 수 있음)
+    {
+      trigger: ';date',
+      replace_command: "powershell -NoProfile -Command \"[Console]::Write((Get-Date).ToString('yyyy. M. d.'))\"",
+    },
+
+    // 4. 영문 키로 친 약어 (;dnjsvo = 원패). 영문 모드에서 시험
+    { trigger: ';dnjsvo', replace: '__PW__' },
+
+    // 5. 한글로 적은 약어. 한글 모드에서 시험
+    { trigger: ';원패', replace: '__PW__' },
+
+    // 6. [Typoon 전용] 한/영 상관없이 발동: 한글 모드로 ;인사 든 영문 모드로 ;dlstk 든 같은 결과
+    { trigger: ';인사', replace: '반갑습니다', kor_eng_insensitive: true },
+
+    // 7. [Typoon 전용] 마지막 글자 조합이 끝나야 발동 (;감사 다음에 스페이스 등을 쳐야 바뀜)
+    { trigger: ';감사', replace: '감사합니다', full_composite: true },
+  ],
+}
