@@ -4,7 +4,7 @@
 약어를 입력하면 미리 정해 둔 문장·날짜·기호로 바꿔 줍니다.
 현재 사용 중인 Breevy 4를 대체하는 것이 목표입니다.
 
-> 상태: **6단계 진행 중 — Breevy 끄고 실사용하며 수정 중 (v0.6.0)** (앱 코드 `src/`, 시험판 `spike/`)
+> 상태: **7단계 진행 중 — 단일 설치 파일·자동 업데이트·온보딩 시험 배포 (v0.7.0)** (앱 코드 `src/`, 시험판 `spike/`)
 >
 > 코드 이름·폴더는 `HangulExpander` / `hangul-expander`(앱 데이터 폴더)를 그대로 쓰고, 화면에 보이는 이름만 "한글 악어"다.
 
@@ -16,6 +16,7 @@
 
 | 버전 | 날짜 | 바뀐 것 |
 |---|---|---|
+| 0.7.0 | 2026-12-02 | Velopack 단일 설치 파일(`Setup.exe`) 및 GitHub Releases 자동 업데이트, 최초 실행 환영 화면·예시 약어 4개·바로 체험 칸, 자동 실행 경로 보강(`Environment.ProcessPath`) |
 | 0.6.0 | 2026-11-23 | 약어 목록 오른쪽 클릭 메뉴(편집·켜기/끄기·폴더 이동·복제·삭제), Windows 시작 메뉴 바로가기 설정, 실행 파일(`.exe`) 악어 아이콘 |
 | 0.5.0 | 2026-11-23 | 첫 버전 표시. 그때까지의 MVP 전체: 한글 모드 약어 바꾸기(빠른 길·HWP 느린 길), 어두운 3열 편집 화면, 설정(클라우드 약어 파일·자동 실행), "한글 악어" 이름·악어 아이콘, 민감 정보 경고 |
 
@@ -52,8 +53,8 @@
 | 3 | 한글 입력 처리 시험판 (C# .NET 10) → [docs/03-spike-plan.md](docs/03-spike-plan.md), [spike/](spike/) | 완료 (Notepad++·Chrome·Word·HWP 통과) |
 | 4 | 최소 기능(MVP) 목록과 스펙 문서 작성 → [docs/04-mvp-spec.md](docs/04-mvp-spec.md) | 완료 (확정) |
 | 5 | 기능 단위로 개발 → 매일 직접 사용 → 커밋 | 완료 (5-1~5-4: 핵심 로직, 키보드 엔진, 3열 편집 화면·오른쪽 클릭 메뉴, 설정·자동 실행) |
-| 6 | Breevy 완전 교체 후 1~2주 사용하며 수정·버전 업 | **진행 중** (v0.6.0 실사용 → 끝나면 v1.0) |
-| 7 | 설치 파일, 자동 시작, 백신·회사 PC 시험 | 대기 |
+| 6 | Breevy 완전 교체 후 1~2주 사용하며 수정·버전 업 | 진행 중 |
+| 7 | 설치 파일, 자동 업데이트, 최초 사용자 온보딩, 자동 시작 시험 | **진행 중** (v0.7.0 Velopack `Setup.exe` 빌드 완료) |
 
 ## 폴더 구성과 명령
 
@@ -68,6 +69,7 @@
 ```
 dotnet test                                   # 자동 시험
 dotnet build src/HangulExpander.App -c Release   # 앱 빌드 → src/HangulExpander.App/bin/Release/net10.0-windows/HangulExpander.exe
+powershell -ExecutionPolicy Bypass -File tools/build-release.ps1   # Velopack 단일 설치 파일 + 자동 업데이트 패키지 → releases/
 dotnet run --project tools/ImportCheck        # Breevy 가져오기 보고서 → private/import-report.md
 dotnet run --project tools/ImportCheck -- --include ";약어1,;약어2"   # 비밀번호 의심 중 확인한 약어 포함
 ```

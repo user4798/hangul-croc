@@ -8,7 +8,8 @@ internal static class AutoStart
     private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
     private const string ValueName = "HangulExpander";
 
-    private static string Command => $"\"{Application.ExecutablePath}\"";
+    private static string ExePath => Environment.ProcessPath ?? Application.ExecutablePath;
+    private static string Command => $"\"{ExePath}\"";
 
     public static bool IsEnabled()
     {

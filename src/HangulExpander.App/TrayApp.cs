@@ -2,6 +2,8 @@ using System.Diagnostics;
 using System.Drawing.Drawing2D;
 using System.Drawing.Text;
 using HangulExpander.App.Engine;
+using HangulExpander.App.Onboarding;
+using HangulExpander.App.Updates;
 using HangulExpander.Core.Checks;
 using HangulExpander.Core.Engine;
 using HangulExpander.Core.Model;
@@ -20,13 +22,16 @@ internal sealed class TrayApp : ApplicationContext
     private readonly ToolStripMenuItem _enabledItem;
     private readonly ToolStripMenuItem _statusItem;
     private readonly ToolStripMenuItem _lastItem;
+    private readonly ToolStripMenuItem _applyUpdateItem;
+    private readonly UpdateService _updates = new();
     private readonly Icon _iconOn = AppIcon.Create(enabled: true);
     private readonly Icon _iconOff = AppIcon.Create(enabled: false);
     private FileSystemWatcher? _fileWatcher;
     private readonly System.Windows.Forms.Timer _reloadTimer = new() { Interval = 500 };
+    private readonly System.Windows.Forms.Timer _updateTimer = new() { Interval = 15_000 };
     private bool _busy;
 
-    public TrayApp(bool openEditor = false, bool openSettings = false)
+    public TrayApp(bool openEditor = false, bool openSettings = false, bool openWelcome = false)
     {
         _ui.CreateControl();
         _settings = AppSettings.LoadOrCreate();
@@ -35,6 +40,11 @@ internal sealed class TrayApp : ApplicationContext
         _statusItem = new ToolStripMenuItem("") { Enabled = false };
         _lastItem = new ToolStripMenuItem("최근 동작: 없음") { Enabled = false };
         var menu = new ContextMenuStrip();
+        _applyUpdateItem = new ToolStripMenuItem("새 버전 적용 후 재시작", null, (_, _) => _updates.ApplyAndRestart())
+        {
+            Visible = false,
+            Font = new Font(menu.Font, FontStyle.Bold),
+        };
         menu.Items.AddRange(new ToolStripItem[]
         {
             _enabledItem,
@@ -42,10 +52,12 @@ internal sealed class TrayApp : ApplicationContext
             _statusItem,
             _lastItem,
             new ToolStripSeparator(),
+            _applyUpdateItem,
             new ToolStripMenuItem("약어 편집…", null, (_, _) => OpenEditor()) { Font = new Font(menu.Font, FontStyle.Bold) },
             new ToolStripMenuItem("약어 파일 열기 (메모장)", null, (_, _) => OpenInNotepad(_settings.AbbreviationsPath)),
             new ToolStripMenuItem("약어 다시 읽기", null, (_, _) => Reload(showMessage: true)),
             new ToolStripMenuItem("설정…", null, (_, _) => OpenSettings()),
+            new ToolStripMenuItem("업데이트 확인…", null, (_, _) => { _ = CheckForUpdatesAsync(manual: true); }),
             new ToolStripMenuItem("설정 폴더 열기", null, (_, _) => OpenFolder(AppSettings.DefaultFolder)),
             new ToolStripSeparator(),
             new ToolStripMenuItem("끝내기", null, (_, _) => ExitThread()),
@@ -58,9 +70,23 @@ internal sealed class TrayApp : ApplicationContext
         _watcher.TriggerTyped += entry => _ui.BeginInvoke(new Action(() => { _ = RunAsync(entry); }));
 
         _reloadTimer.Tick += (_, _) => { _reloadTimer.Stop(); Reload(showMessage: true); };
-        Reload(showMessage: true);
+
+        // 최초 실행(약어 파일 없음): 예시 약어 4개를 만들고 환영 화면을 띄운다.
+        bool firstRun = StarterAbbreviations.EnsureExists(_settings.AbbreviationsPath);
+        Reload(showMessage: !firstRun);
         WatchFile();
-        if (openEditor) OpenEditor();
+
+        // 자동 업데이트: 15초 뒤 첫 확인, 이후 6시간마다 백그라운드 확인
+        _updates.UpdateReady += ver => _ui.BeginInvoke(new Action(() => OnUpdateReady(ver)));
+        _updateTimer.Tick += (_, _) =>
+        {
+            _updateTimer.Interval = 6 * 60 * 60 * 1000;
+            _ = CheckForUpdatesAsync(manual: false);
+        };
+        _updateTimer.Start();
+
+        if (firstRun || openWelcome) OpenWelcome();
+        else if (openEditor) OpenEditor();
         if (openSettings) OpenSettings();
     }
 
@@ -210,8 +236,56 @@ internal sealed class TrayApp : ApplicationContext
 
     private static string Shorten(string s, int max) => s.Length <= max ? s : s[..max] + "…";
 
+    private WelcomeForm? _welcomeForm;
+
+    private void OpenWelcome()
+    {
+        if (_welcomeForm is { IsDisposed: false }) { _welcomeForm.Activate(); return; }
+        _welcomeForm = new WelcomeForm();
+        _welcomeForm.FormClosed += (_, _) =>
+        {
+            bool openEditor = _welcomeForm?.OpenEditorAfter == true;
+            _welcomeForm = null;
+            if (openEditor) OpenEditor();
+            else Notify("트레이에서 실행 중입니다. 더블클릭하면 약어 편집 화면이 열립니다.", ToolTipIcon.Info);
+        };
+        _welcomeForm.Show();
+        _welcomeForm.Activate();
+    }
+
+    private void OnUpdateReady(string version)
+    {
+        _applyUpdateItem.Text = $"새 버전 적용 후 재시작 (v{version})";
+        _applyUpdateItem.Visible = true;
+        Notify($"새 버전(v{version})을 내려받았습니다.\n트레이 메뉴에서 '새 버전 적용 후 재시작'을 누르면 바로 적용됩니다.", ToolTipIcon.Info);
+    }
+
+    private async Task CheckForUpdatesAsync(bool manual)
+    {
+        var result = await _updates.CheckAndDownloadAsync();
+        if (!manual) return;
+
+        switch (result.Status)
+        {
+            case UpdateCheckStatus.NotInstalled:
+                Notify("설치 파일(Setup.exe)로 설치된 버전에서만 자동 업데이트가 동작합니다.", ToolTipIcon.Info);
+                break;
+            case UpdateCheckStatus.UpToDate:
+                Notify($"현재 최신 버전(v{AppInfo.Version})을 사용 중입니다.", ToolTipIcon.Info);
+                break;
+            case UpdateCheckStatus.Downloaded:
+                OnUpdateReady(result.Version ?? "");
+                break;
+            case UpdateCheckStatus.Failed:
+                Notify($"업데이트를 확인하지 못했습니다.\n{result.Error}", ToolTipIcon.Warning);
+                break;
+        }
+    }
+
     protected override void ExitThreadCore()
     {
+        _updateTimer.Stop();
+        _updateTimer.Dispose();
         _watcher.Dispose();
         _fileWatcher?.Dispose();
         _tray.Visible = false;

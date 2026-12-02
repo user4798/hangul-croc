@@ -181,3 +181,30 @@ public class ConflictCheckerTests
         Assert.Contains("내용이 다릅니다", ConflictChecker.WarningsFor(E(";dnjsvo", "b"), existing)[0]);
     }
 }
+
+public class StarterAbbreviationsTests
+{
+    [Fact]
+    public void EnsureExists_creates_sample_entries_only_when_missing()
+    {
+        string dir = Path.Combine(Path.GetTempPath(), "hangul-expander-starter-" + Guid.NewGuid().ToString("N"));
+        string path = Path.Combine(dir, "abbreviations.json");
+        try
+        {
+            Assert.True(StarterAbbreviations.EnsureExists(path));
+            Assert.True(File.Exists(path));
+
+            var loaded = AbbreviationStore.Load(path);
+            Assert.Equal(4, loaded.Entries.Count);
+            Assert.Contains(loaded.Entries, e => e.Trigger == ";날짜");
+            Assert.False(ConflictChecker.Check(loaded.Entries).HasProblems);
+
+            // 이미 파일이 있으면 덮어쓰지 않고 false 반환
+            Assert.False(StarterAbbreviations.EnsureExists(path));
+        }
+        finally
+        {
+            if (Directory.Exists(dir)) Directory.Delete(dir, recursive: true);
+        }
+    }
+}

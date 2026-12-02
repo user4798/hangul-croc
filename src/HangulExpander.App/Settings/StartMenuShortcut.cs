@@ -14,6 +14,8 @@ internal static class StartMenuShortcut
     public static string ShortcutPath =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), $"{AppInfo.Name}.lnk");
 
+    private static string ExePath => Environment.ProcessPath ?? Application.ExecutablePath;
+
     public static bool IsEnabled() => File.Exists(ShortcutPath);
 
     /// <summary>바로가기가 가리키는 실행 파일이 지금 실행 파일과 다른지 (폴더를 옮긴 경우).</summary>
@@ -21,7 +23,7 @@ internal static class StartMenuShortcut
     {
         if (!File.Exists(ShortcutPath)) return false;
         string? target = ReadTargetPath();
-        return target != null && !string.Equals(target, Application.ExecutablePath, StringComparison.OrdinalIgnoreCase);
+        return target != null && !string.Equals(target, ExePath, StringComparison.OrdinalIgnoreCase);
     }
 
     public static void Set(bool enabled)
@@ -39,7 +41,7 @@ internal static class StartMenuShortcut
         var link = (IShellLinkW)new ShellLink();
         try
         {
-            string exe = Application.ExecutablePath;
+            string exe = ExePath;
             link.SetPath(exe);
             link.SetWorkingDirectory(Path.GetDirectoryName(exe) ?? "");
             link.SetDescription($"{AppInfo.Name} — 한국어 텍스트 확장(약어) 앱");

@@ -233,7 +233,7 @@ internal sealed class SettingsForm : Form
         if (_autoStart.Checked && AutoStart.BreevyRegistered())
             notes.Add("⚠ Breevy도 자동 실행으로 등록돼 있습니다. 둘 다 켜지면 약어가 두 번 바뀌니 Breevy 쪽을 꺼 주세요.");
         if (_autoStart.Checked)
-            notes.Add($"실행 파일: {Application.ExecutablePath}");
+            notes.Add($"실행 파일: {Environment.ProcessPath ?? Application.ExecutablePath}");
         if (_autoStart.Checked && AutoStart.IsEnabled() && AutoStart.PointsElsewhere())
             notes.Add("등록된 경로가 지금 실행 파일과 달라서, 저장하면 지금 위치로 고칩니다.");
         _autoStartNote.Text = string.Join("\n", notes);

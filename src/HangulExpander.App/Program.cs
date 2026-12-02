@@ -1,3 +1,5 @@
+using Velopack;
+
 namespace HangulExpander.App;
 
 internal static class Program
@@ -5,6 +7,15 @@ internal static class Program
     [STAThread]
     private static void Main(string[] args)
     {
+        // Velopack 설치·업데이트·제거 훅은 가장 먼저 실행해야 한다.
+        VelopackApp.Build()
+            .OnBeforeUninstallFastCallback(_ =>
+            {
+                try { Settings.AutoStart.Set(false); } catch { }
+                try { Settings.StartMenuShortcut.Set(false); } catch { }
+            })
+            .Run();
+
         // 개발용: 아이콘 미리보기 이미지 저장 후 끝
         int preview = Array.IndexOf(args, "--icon-preview");
         if (preview >= 0 && preview + 1 < args.Length) { AppIcon.SavePreview(args[preview + 1]); return; }
@@ -25,7 +36,10 @@ internal static class Program
         }
 
         ApplicationConfiguration.Initialize();
-        // --edit : 시작하면서 편집 화면도 연다 / --settings : 설정 화면을 연다
-        Application.Run(new TrayApp(openEditor: args.Contains("--edit"), openSettings: args.Contains("--settings")));
+        // --edit : 시작하면서 편집 화면도 연다 / --settings : 설정 화면 / --welcome : 첫 실행 안내 화면
+        Application.Run(new TrayApp(
+            openEditor: args.Contains("--edit"),
+            openSettings: args.Contains("--settings"),
+            openWelcome: args.Contains("--welcome")));
     }
 }
