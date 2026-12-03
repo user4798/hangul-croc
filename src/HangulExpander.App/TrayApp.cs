@@ -85,7 +85,7 @@ internal sealed class TrayApp : ApplicationContext
         };
         _updateTimer.Start();
 
-        if (firstRun || openWelcome) OpenWelcome();
+        if (firstRun || openWelcome) OpenWelcome(firstRun);
         else if (openEditor) OpenEditor();
         if (openSettings) OpenSettings();
     }
@@ -238,14 +238,25 @@ internal sealed class TrayApp : ApplicationContext
 
     private WelcomeForm? _welcomeForm;
 
-    private void OpenWelcome()
+    private void OpenWelcome(bool firstRun)
     {
         if (_welcomeForm is { IsDisposed: false }) { _welcomeForm.Activate(); return; }
+
+        // 이미 개인 약어 파일이 있는 PC(--welcome 미리보기)에서도 예시 약어 4개가 체험 칸에서 바로 동작하도록 임시 반영
+        if (!firstRun)
+        {
+            var existing = File.Exists(_settings.AbbreviationsPath)
+                ? AbbreviationStore.Load(_settings.AbbreviationsPath).Entries
+                : new List<Entry>();
+            _watcher.SetMatcher(new TriggerMatcher(existing.Concat(StarterAbbreviations.Create().Entries)));
+        }
+
         _welcomeForm = new WelcomeForm();
         _welcomeForm.FormClosed += (_, _) =>
         {
             bool openEditor = _welcomeForm?.OpenEditorAfter == true;
             _welcomeForm = null;
+            if (!firstRun) Reload(showMessage: false);
             if (openEditor) OpenEditor();
             else Notify("트레이에서 실행 중입니다. 더블클릭하면 약어 편집 화면이 열립니다.", ToolTipIcon.Info);
         };
