@@ -5,24 +5,26 @@ using HangulExpander.Core.Macros;
 namespace HangulExpander.App.Editor;
 
 /// <summary>
-/// 바뀔 내용을 보여 준다. 글자는 고정폭 글꼴로, 매크로는 색깔 칩으로.
-/// 보라: 날짜·시간(오늘 기준 실제 값) / 초록: 단축키·커서 / 파랑: 날짜 계산 / 주황: 지원하지 않는 매크로
+/// 바뀔 내용을 보여 준다. 글자는 고정폭 글꼴(13pt)로, 매크로는 부드러운 틴트 칩으로.
+/// 칩에 마우스를 올리면 툴팁으로 원본 매크로(%y%m%d 등)를 알려 준다.
 /// 너비에 맞춰 줄을 바꾸고, 필요한 높이만큼 스스로 커진다.
 /// </summary>
 internal sealed class ChipPreview : Control
 {
     private IReadOnlyList<MacroToken> _tokens = Array.Empty<MacroToken>();
-    // 미리보기는 내용을 알아보기 쉽게 크게 (사용자 요청: 약 2배)
-    private readonly Font _mono = Theme.Mono(20f);
-    private readonly Font _chipFont = Theme.Ui(16f, FontStyle.Bold);
-    private readonly Font _chipIcon = Theme.Icons(15f);
-    private readonly Font _empty = Theme.Ui(10f);
+    private readonly Font _mono = Theme.Mono(13f);
+    private readonly Font _chipFont = Theme.Ui(10.5f, FontStyle.Bold);
+    private readonly Font _chipIcon = Theme.Icons(10f);
+    private readonly Font _empty = Theme.Ui(10.5f);
+    private readonly List<(Rectangle Bounds, string Tip)> _chipHitboxes = new();
+    private readonly ToolTip _tip = new() { InitialDelay = 250, ReshowDelay = 120 };
+    private string? _lastTip;
 
     public ChipPreview()
     {
         SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint |
                  ControlStyles.ResizeRedraw, true);
-        BackColor = Theme.Window;
+        BackColor = Theme.Card;
         ForeColor = Theme.Text;
     }
 
@@ -39,11 +41,36 @@ internal sealed class ChipPreview : Control
         UpdateHeight();
     }
 
+    protected override void OnMouseMove(MouseEventArgs e)
+    {
+        string? hit = null;
+        foreach (var (bounds, tip) in _chipHitboxes)
+        {
+            if (bounds.Contains(e.Location)) { hit = tip; break; }
+        }
+        if (hit != _lastTip)
+        {
+            _lastTip = hit;
+            _tip.SetToolTip(this, hit ?? "");
+        }
+        base.OnMouseMove(e);
+    }
+
+    protected override void OnMouseLeave(EventArgs e)
+    {
+        if (_lastTip != null)
+        {
+            _lastTip = null;
+            _tip.SetToolTip(this, "");
+        }
+        base.OnMouseLeave(e);
+    }
+
     private void UpdateHeight()
     {
         if (Width <= 0) return;
         using var g = CreateGraphics();
-        int h = LayoutAtoms(g, draw: false) + LogicalToDeviceUnits(16);
+        int h = LayoutAtoms(g, draw: false) + LogicalToDeviceUnits(12);
         if (Height != h) Height = h;
     }
 
@@ -51,6 +78,7 @@ internal sealed class ChipPreview : Control
     {
         e.Graphics.Clear(BackColor);
         e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+        _chipHitboxes.Clear();
         if (_tokens.Count == 0)
         {
             TextRenderer.DrawText(e.Graphics, "내용이 없습니다.", _empty, new Point(Padding.Left, Padding.Top), Theme.Faint);
@@ -62,7 +90,7 @@ internal sealed class ChipPreview : Control
     // ── 배치 ───────────────────────────────────────────────
     private abstract record Atom;
     private sealed record Word(string Text) : Atom;
-    private sealed record Chip(string Icon, string Text, Color Color) : Atom;
+    private sealed record Chip(string Icon, string Text, Color Bg, Color Fg, Color Border, string Tooltip) : Atom;
     private sealed record Break : Atom;
 
     private static readonly Regex Words = new(@"\t|[ ]+|[^ \t]+", RegexOptions.Compiled);
@@ -79,16 +107,27 @@ internal sealed class ChipPreview : Control
                     {
                         if (i > 0) yield return new Break();
                         foreach (Match m in Words.Matches(lines[i]))
-                            yield return m.Value == "\t" ? new Chip("", "탭", Theme.ChipTab) : new Word(m.Value);
+                            yield return m.Value == "\t"
+                                ? new Chip("", "탭", Theme.ChipTabBg, Theme.ChipTabFg, Theme.ChipTabBorder, "탭 문자 (Tab)")
+                                : new Word(m.Value);
                     }
                     break;
-                case DateToken d: yield return new Chip(Theme.IconCalendar, d.Value, Theme.ChipDate); break;
-                case KeyToken k: yield return new Chip(Theme.IconKeyboard, k.Keys, Theme.ChipKey); break;
-                case CursorToken: yield return new Chip(Theme.IconCursor, "커서", Theme.ChipKey); break;
-                case DayShiftToken s:
-                    yield return new Chip(Theme.IconCalendar, s.Days >= 0 ? $"{s.Days}일 뒤 날짜" : $"{-s.Days}일 전 날짜", Theme.ChipShift);
+                case DateToken d:
+                    yield return new Chip(Theme.IconCalendar, d.Value, Theme.ChipDateBg, Theme.ChipDateFg, Theme.ChipDateBorder, $"날짜·시간 매크로 ({d.Raw})");
                     break;
-                case UnknownToken u: yield return new Chip(Theme.IconWarning, u.Raw, Theme.ChipUnknown); break;
+                case KeyToken k:
+                    yield return new Chip(Theme.IconKeyboard, k.Keys, Theme.ChipKeyBg, Theme.ChipKeyFg, Theme.ChipKeyBorder, $"단축키 입력 ({k.Raw})");
+                    break;
+                case CursorToken c:
+                    yield return new Chip(Theme.IconCursor, "커서", Theme.ChipKeyBg, Theme.ChipKeyFg, Theme.ChipKeyBorder, $"바꾼 뒤 커서가 놓이는 위치 ({c.Raw})");
+                    break;
+                case DayShiftToken s:
+                    yield return new Chip(Theme.IconCalendar, s.Days >= 0 ? $"{s.Days}일 뒤 날짜" : $"{-s.Days}일 전 날짜",
+                        Theme.ChipShiftBg, Theme.ChipShiftFg, Theme.ChipShiftBorder, $"날짜 계산 ({s.Raw})");
+                    break;
+                case UnknownToken u:
+                    yield return new Chip(Theme.IconWarning, u.Raw, Theme.ChipUnknownBg, Theme.ChipUnknownFg, Theme.ChipUnknownBorder, $"지원하지 않는 매크로 — 글자 그대로 입력됨");
+                    break;
             }
         }
     }
@@ -99,8 +138,8 @@ internal sealed class ChipPreview : Control
         const TextFormatFlags flags = TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix;
         int left = Padding.Left, top = Padding.Top, right = Width - Padding.Right;
         int textH = TextRenderer.MeasureText(g, "가A", _mono, Size.Empty, flags).Height;
-        int chipH = Math.Max(textH + LogicalToDeviceUnits(8), LogicalToDeviceUnits(26));
-        int lineH = chipH + LogicalToDeviceUnits(12);
+        int chipH = Math.Max(textH + LogicalToDeviceUnits(4), LogicalToDeviceUnits(24));
+        int lineH = chipH + LogicalToDeviceUnits(9);
         int spaceW = TextRenderer.MeasureText(g, "a a", _mono, Size.Empty, flags).Width -
                      TextRenderer.MeasureText(g, "aa", _mono, Size.Empty, flags).Width;
         int x = left, y = top;
@@ -131,28 +170,31 @@ internal sealed class ChipPreview : Control
 
                 case Chip c:
                 {
-                    int pad = LogicalToDeviceUnits(12);
-                    int iconW = c.Icon.Length > 0 ? TextRenderer.MeasureText(g, c.Icon, _chipIcon, Size.Empty, flags).Width + LogicalToDeviceUnits(8) : 0;
+                    int pad = LogicalToDeviceUnits(9);
+                    int iconW = c.Icon.Length > 0 ? TextRenderer.MeasureText(g, c.Icon, _chipIcon, Size.Empty, flags).Width + LogicalToDeviceUnits(5) : 0;
                     int labelW = TextRenderer.MeasureText(g, c.Text, _chipFont, Size.Empty, flags).Width;
                     int cw = pad + iconW + labelW + pad;
                     if (x + cw > right && x > left) NewLine();
                     if (draw)
                     {
                         var r = new RectangleF(x, y + 1, cw, chipH - 2);
-                        using (var path = Theme.RoundRect(r, (chipH - 2) / 2f))
-                        using (var brush = new SolidBrush(c.Color))
-                            g.FillPath(brush, path);
+                        using (var path = Theme.RoundRect(r, LogicalToDeviceUnits(6)))
+                        {
+                            using (var brush = new SolidBrush(c.Bg)) g.FillPath(brush, path);
+                            using (var pen = new Pen(c.Border, 1f)) g.DrawPath(pen, path);
+                        }
+                        _chipHitboxes.Add((Rectangle.Round(r), c.Tooltip));
                         int cx = x + pad;
                         if (iconW > 0)
                         {
                             var iconSize = TextRenderer.MeasureText(g, c.Icon, _chipIcon, Size.Empty, flags);
-                            TextRenderer.DrawText(g, c.Icon, _chipIcon, new Point(cx, y + (chipH - iconSize.Height) / 2), Color.White, flags);
+                            TextRenderer.DrawText(g, c.Icon, _chipIcon, new Point(cx, y + (chipH - iconSize.Height) / 2), c.Fg, flags);
                             cx += iconW;
                         }
                         var labelSize = TextRenderer.MeasureText(g, c.Text, _chipFont, Size.Empty, flags);
-                        TextRenderer.DrawText(g, c.Text, _chipFont, new Point(cx, y + (chipH - labelSize.Height) / 2), Color.White, flags);
+                        TextRenderer.DrawText(g, c.Text, _chipFont, new Point(cx, y + (chipH - labelSize.Height) / 2), c.Fg, flags);
                     }
-                    x += cw + LogicalToDeviceUnits(8);
+                    x += cw + LogicalToDeviceUnits(6);
                     break;
                 }
             }
@@ -162,7 +204,7 @@ internal sealed class ChipPreview : Control
 
     protected override void Dispose(bool disposing)
     {
-        if (disposing) { _mono.Dispose(); _chipFont.Dispose(); _chipIcon.Dispose(); _empty.Dispose(); }
+        if (disposing) { _mono.Dispose(); _chipFont.Dispose(); _chipIcon.Dispose(); _empty.Dispose(); _tip.Dispose(); }
         base.Dispose(disposing);
     }
 }

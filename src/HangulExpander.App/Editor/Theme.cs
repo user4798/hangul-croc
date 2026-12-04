@@ -23,13 +23,31 @@ internal static class Theme
     public static readonly Color Accent = Color.FromArgb(79, 195, 247);     // 섹션 제목
     public static readonly Color Danger = Color.FromArgb(239, 108, 108);
     public static readonly Color Warning = Color.FromArgb(251, 191, 36);
+    public static readonly Color Card = Color.FromArgb(36, 37, 43);         // 미리보기 카드 바탕
+    public static readonly Color CardBorder = Color.FromArgb(56, 58, 66);   // 카드 테두리
+    public static readonly Color BadgeBack = Color.FromArgb(46, 48, 56);    // 키·상태 배지 바탕
+    public static readonly Color WarningBack = Color.FromArgb(58, 49, 28);  // 경고 띠 바탕
 
-    // 칩 색
-    public static readonly Color ChipDate = Color.FromArgb(108, 92, 231);   // 보라: 날짜·시간
-    public static readonly Color ChipKey = Color.FromArgb(124, 179, 66);    // 초록: 단축키·커서
-    public static readonly Color ChipShift = Color.FromArgb(41, 121, 255);  // 파랑: 날짜 계산
-    public static readonly Color ChipTab = Color.FromArgb(84, 86, 96);      // 회색: 탭
-    public static readonly Color ChipUnknown = Color.FromArgb(230, 126, 34);// 주황: 지원 안 함
+    // 칩 색 (어두운 틴트 바탕 + 밝은 파스텔 글씨 + 은은한 테두리)
+    public static readonly Color ChipDateBg = Color.FromArgb(58, 48, 92);
+    public static readonly Color ChipDateFg = Color.FromArgb(196, 181, 253);
+    public static readonly Color ChipDateBorder = Color.FromArgb(92, 76, 148);
+
+    public static readonly Color ChipKeyBg = Color.FromArgb(34, 62, 46);
+    public static readonly Color ChipKeyFg = Color.FromArgb(134, 239, 172);
+    public static readonly Color ChipKeyBorder = Color.FromArgb(56, 102, 72);
+
+    public static readonly Color ChipShiftBg = Color.FromArgb(34, 54, 86);
+    public static readonly Color ChipShiftFg = Color.FromArgb(147, 197, 253);
+    public static readonly Color ChipShiftBorder = Color.FromArgb(56, 92, 146);
+
+    public static readonly Color ChipTabBg = Color.FromArgb(52, 54, 62);
+    public static readonly Color ChipTabFg = Color.FromArgb(203, 206, 214);
+    public static readonly Color ChipTabBorder = Color.FromArgb(76, 79, 90);
+
+    public static readonly Color ChipUnknownBg = Color.FromArgb(74, 50, 30);
+    public static readonly Color ChipUnknownFg = Color.FromArgb(253, 186, 116);
+    public static readonly Color ChipUnknownBorder = Color.FromArgb(126, 82, 44);
 
     /// <summary>폴더마다 다른 색 (폴더 이름으로 정해져 늘 같은 색).</summary>
     private static readonly Color[] FolderPalette =
@@ -82,6 +100,10 @@ internal static class Theme
     public const string IconChevronDown = "";
     public const string IconPower = "";
     public const string IconWarning = "";
+    public const string IconSettings = "";
+    public const string IconCopy = "";
+    public const string IconCheck = "";
+    public const string IconClear = "";
 
     // ── 그리기 도우미 ───────────────────────────────────
     public static GraphicsPath RoundRect(RectangleF r, float radius)

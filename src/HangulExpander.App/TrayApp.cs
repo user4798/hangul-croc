@@ -208,7 +208,7 @@ internal sealed class TrayApp : ApplicationContext
             _editor.Activate();
             return;
         }
-        _editor = new Editor.EditorForm(_settings.AbbreviationsPath);
+        _editor = new Editor.EditorForm(_settings.AbbreviationsPath, OpenSettings);
         _editor.Show();
         _editor.Activate();
     }
