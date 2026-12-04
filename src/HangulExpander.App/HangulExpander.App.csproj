@@ -23,7 +23,7 @@
     <RootNamespace>HangulExpander.App</RootNamespace>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <!-- 버전은 여기 한 곳에서만 고친다. 오류 수정: 뒷자리(0.5.0→0.5.1), 기능 추가: 가운데(0.5→0.6), 실사용 완료 후 1.0 -->
-    <Version>0.7.0</Version>
+    <Version>0.8.0</Version>
     <!-- 작업 관리자·파일 속성에 보이는 이름과 실행 파일 아이콘 -->
     <Product>한글 악어</Product>
     <AssemblyTitle>한글 악어</AssemblyTitle>
