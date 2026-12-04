@@ -97,4 +97,12 @@ public class MacroEngineTests
     [Fact]
     public void Newlines_are_normalized()
         => Assert.Equal("a\nb", Text("a\r\nb"));
+
+    [Fact]
+    public void Korean_date_and_ampm_time_macros()
+    {
+        var fri = new DateTime(2026, 12, 4, 9, 53, 0);
+        Assert.Equal("2026년 12월 4일(금)", MacroEngine.Expand("%Y년 %(MonthNoZero)월 %(DayNoZero)일(%a)", fri).PlainText);
+        Assert.Equal("오전 9시 53분", MacroEngine.Expand("%(AmPm) %(Hour12)시 %M분", fri).PlainText);
+    }
 }

@@ -16,7 +16,7 @@ internal sealed class WelcomeForm : Form
         Multiline = true,
         BorderStyle = BorderStyle.None,
         Dock = DockStyle.Fill,
-        PlaceholderText = "여기를 클릭하고  ;날짜  또는  ;인사  또는  ;메모  를 입력해 보세요!",
+        PlaceholderText = "여기를 클릭하고  ;오늘  또는  ;시간  또는  ;인사  또는  ;주소  를 입력해 보세요!",
     };
 
     public bool OpenEditorAfter { get; private set; }
@@ -84,7 +84,7 @@ internal sealed class WelcomeForm : Form
 
         // 2. 바로 체험하기
         root.Controls.Add(Section("지금 바로 시험해 보세요", w));
-        root.Controls.Add(Note("예시 약어:  ;날짜 (오늘 날짜)   ·   ;시간 (현재 시각)   ·   ;인사   ·   ;메모", w));
+        root.Controls.Add(Note("예시 약어:  ;오늘 (오늘 날짜)   ·   ;인사   ·   ;시간 (현재 시각)   ·   ;주소", w));
         _tryBox.BackColor = Theme.Field;
         _tryBox.ForeColor = Theme.Text;
         _tryBox.Font = Theme.Ui(10.5f);

@@ -196,7 +196,8 @@ public class StarterAbbreviationsTests
 
             var loaded = AbbreviationStore.Load(path);
             Assert.Equal(4, loaded.Entries.Count);
-            Assert.Contains(loaded.Entries, e => e.Trigger == ";날짜");
+            Assert.Contains(loaded.Entries, e => e.Trigger == ";오늘");
+            Assert.Contains(loaded.Entries, e => e.Trigger == ";주소");
             Assert.False(ConflictChecker.Check(loaded.Entries).HasProblems);
 
             // 이미 파일이 있으면 덮어쓰지 않고 false 반환

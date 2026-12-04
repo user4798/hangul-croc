@@ -46,13 +46,14 @@ public static class MacroEngine
     {
         ['Y'] = "yyyy", ['y'] = "yy", ['m'] = "MM", ['d'] = "dd",
         ['a'] = "ddd", ['H'] = "HH", ['M'] = "mm", ['S'] = "ss",
+        ['p'] = "tt",
     };
 
     private static readonly Dictionary<string, string> NamedDateCodes = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["Year"] = "yyyy", ["YearShort"] = "yy", ["Month"] = "MM", ["Day"] = "dd",
+        ["Year"] = "yyyy", ["YearShort"] = "yy", ["Month"] = "MM", ["MonthNoZero"] = "%M", ["Day"] = "dd", ["DayNoZero"] = "%d",
         ["WeekdayName"] = "dddd", ["WeekdayNameShort"] = "ddd",
-        ["Hour24"] = "HH", ["Minute"] = "mm", ["Second"] = "ss",
+        ["AmPm"] = "tt", ["Hour24"] = "HH", ["Hour12"] = "%h", ["Minute"] = "mm", ["MinuteNoZero"] = "%m", ["Second"] = "ss",
     };
 
     private static readonly Dictionary<string, string> KeyMacros = new(StringComparer.Ordinal)
@@ -166,7 +167,7 @@ public static class MacroEngine
     {
         var raw = Tokenize(replacement, now);
         var result = new List<MacroToken>();
-        const string separators = "-./: ()";
+        const string separators = "-./: ()년월일시분";
 
         for (int i = 0; i < raw.Count; i++)
         {

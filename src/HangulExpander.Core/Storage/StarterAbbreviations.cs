@@ -21,18 +21,9 @@ public static class StarterAbbreviations
                 new()
                 {
                     Folder = SampleFolder,
-                    Trigger = ";날짜",
-                    Replacement = "%Y-%m-%d(%a) ",
-                    Description = "오늘 날짜 (한글·영문 모드 모두 동작)",
-                    Created = ts,
-                    Modified = ts,
-                },
-                new()
-                {
-                    Folder = SampleFolder,
-                    Trigger = ";시간",
-                    Replacement = "%H:%M",
-                    Description = "현재 시각 (24시간제)",
+                    Trigger = ";오늘",
+                    Replacement = "%Y년 %(MonthNoZero)월 %(DayNoZero)일(%a)",
+                    Description = "오늘 날짜 (예: 2026년 12월 4일(금))",
                     Created = ts,
                     Modified = ts,
                 },
@@ -40,7 +31,7 @@ public static class StarterAbbreviations
                 {
                     Folder = SampleFolder,
                     Trigger = ";인사",
-                    Replacement = "안녕하세요, 반갑습니다!",
+                    Replacement = "안녕하세요. ",
                     Description = "자주 쓰는 인사말",
                     Created = ts,
                     Modified = ts,
@@ -48,9 +39,18 @@ public static class StarterAbbreviations
                 new()
                 {
                     Folder = SampleFolder,
-                    Trigger = ";메모",
-                    Replacement = "- [%y%m%d] %(cursor)",
-                    Description = "날짜가 붙은 메모 (커서가 끝으로 이동)",
+                    Trigger = ";시간",
+                    Replacement = "%(AmPm) %(Hour12)시 %M분",
+                    Description = "현재 시각 (예: 오전 9시 53분)",
+                    Created = ts,
+                    Modified = ts,
+                },
+                new()
+                {
+                    Folder = SampleFolder,
+                    Trigger = ";주소",
+                    Replacement = "서울특별시 중구 서소문로 124 시티스퀘어 빌딩 서소문 2청사 2층 000호",
+                    Description = "자주 입력하는 주소 예시 (본인 주소로 수정해 보세요)",
                     Created = ts,
                     Modified = ts,
                 },
